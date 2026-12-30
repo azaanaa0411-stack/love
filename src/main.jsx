@@ -3,7 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { ArrowDown, ArrowLeft, ArrowRight, Heart, Volume2, VolumeX, X } from 'lucide-react';
 import './style.css';
 
-const memories = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, src: `/${i + 1}.jpg` }));
+const memories = [
+  { id: 2, src: '/2.jpg', caption: 'Чи минь намайг хаана ч байсан гүнж шиг байлгадаг.' },
+  { id: 3, src: '/3.jpg', caption: 'Бид хоёрын бас нэг хөөрхөн дурсамж.' },
+  { id: 4, src: '/4.jpg', caption: 'Чиний мөрөн дээр би бүх санаа зовнилоо мартдаг.' },
+  { id: 5, src: '/5.jpg', caption: 'Миний хүссэн бүхнийг өөрийнхөө чадах чинээгээр биелүүлж, үргэлж баярлуулахыг хичээдэгт чинь маш их хайртай.' },
+  ...[7, 8, 9, 10, 11].map((id) => ({ id, src: `/${id}.jpg`, caption: '' })),
+];
 const wishes = [
   { icon: '✧', title: 'Нэг хүсэл', text: 'Илүү олон хамтдаа инээх мөч.' },
   { icon: '☾', title: 'Нэг мөрөөдөл', text: 'Шинэ газар, шинэ дурсамж.' },
@@ -105,7 +111,7 @@ function App() {
   return <main className={loaded ? 'app loaded' : 'app'}>
     <div className="ambient" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /><span />{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ left: `${(i * 47 + 9) % 100}%`, animationDelay: `${(i % 9) * -.73}s`, animationDuration: `${9 + i % 8}s` }}>✦</i>)}</div>
     {burst && <div className="confetti" aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ '--x': `${(i * 73) % 100}%`, '--delay': `${(i % 6) * .045}s`, '--rotation': `${(i * 47) % 360}deg` }}>{i % 3 === 0 ? '✦' : '·'}</i>)}</div>}
-    <header className="topbar"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); go(0); }}><span className="brand-star">✦</span> OUR LITTLE STORY</a><button className="sound-toggle" onClick={toggleMusic} aria-label={playing ? 'Хөгжим зогсоох' : 'Хөгжим асаах'}>{playing ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{playing ? 'Дуу асаалттай' : 'Дуу асаах'}</span></button></header>
+    <header className="topbar"><div className="header-left"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); go(0); }}><span className="brand-star">✦</span> OUR LITTLE STORY</a>{currentSection > 0 && <button className="back-button" onClick={() => go(currentSection - 1)}><ArrowLeft size={14} /><span>Өмнөх хуудас</span></button>}</div><button className="sound-toggle" onClick={toggleMusic} aria-label={playing ? 'Хөгжим зогсоох' : 'Хөгжим асаах'}>{playing ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{playing ? 'Дуу асаалттай' : 'Дуу асаах'}</span></button></header>
 
     <section className={`screen cover ${currentSection === 0 ? 'active' : ''}`} id="home" data-section="0" ref={(el) => sections.current[0] = el}>
       <div className="cover-glow" />
@@ -128,8 +134,8 @@ function App() {
       <div className="chapter-inner">
         <p className="overline">НЭГ ЖИЛИЙН ТӨГСГӨЛ · ШИНЭ ЭХЛЭЛ</p>
         <div className="chapter-number">01 <span>—</span> ∞</div>
-        <h2>Чамтай өнгөрүүлсэн<br /><em>мөч бүхэн</em> онцгой.</h2>
-        <p className="chapter-description">Зарим өдөр энгийнхэн өнгөрдөг ч, чамтай хамт байсан болохоор л дурсамж болон үлджээ. Энэ бол бид хоёрын жижигхэн ертөнц.</p>
+        <h2>Бид хоёрын<br /><em>жижигхэн ертөнц</em></h2>
+        <p className="chapter-description">Бидний хамгийн нандин мөчүүд энд бий.</p>
         <button className="text-link" onClick={() => go(2)}>Бидний зургуудыг үзэх <ArrowRight size={16} /></button>
       </div>
       <div className="chapter-stamp"><span>OUR</span><b>✧</b><span>STORY</span></div>
@@ -140,14 +146,13 @@ function App() {
       <div className="memory-heading"><p className="overline">БИДНИЙ ХАМТДАА</p><h2>Хадгалж үлдээмээр <em>мөчүүд.</em></h2><p>Зураг бүр нэг түүх. Энэ бол биднийх.</p></div>
       <div className="memory-stage" onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }} onTouchEnd={(e) => { if (touchX.current === null) return; const delta = e.changedTouches[0].clientX - touchX.current; if (Math.abs(delta) > 45) changePhoto(delta < 0 ? 1 : -1); touchX.current = null; }}>
         <button className="circle-arrow left" onClick={() => changePhoto(-1)} aria-label="Өмнөх зураг"><ArrowLeft size={18} /></button>
-      <div className="photo-frame" key={current.id}>
+        <div className="photo-frame" key={current.id}>
           <img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} onClick={() => setLightbox(true)} title="Томоор харах" />
-          <span className="photo-index">{String(current.id).padStart(2, '0')} <i>/</i> 11</span>
+          <span className="photo-index">{String(active + 1).padStart(2, '0')} <i>/</i> {memories.length}</span>
         </div>
-        <div className="memory-side"><span className="memory-kicker">ДУРСАМЖ</span><div className="memory-big-number">{String(current.id).padStart(2, '0')}</div><div className="memory-divider" /><p className="memory-caption">Энд энэ зурагтай<br />холбоотой үг нэмнэ.</p><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-controls"><button onClick={() => changePhoto(-1)} aria-label="Өмнөх">←</button><span>СОЛИХ</span><button onClick={() => changePhoto(1)} aria-label="Дараах">→</button></div></div>
         <button className="circle-arrow right" onClick={() => changePhoto(1)} aria-label="Дараах зураг"><ArrowRight size={18} /></button>
       </div>
-      <div className="memory-bottom"><span>←  СВАЙП ХИЙХ ЭСВЭЛ ТОВЧ ДАРАХ  →</span><button className="text-link" onClick={() => go(3)}>Хүслээ сонгох <ArrowDown size={15} /></button></div>
+      <div className="memory-details"><span className="memory-count">ДУРСАМЖ {String(active + 1).padStart(2, '0')} / {memories.length}</span><p className="memory-caption">{current.caption || 'Энэ зурагтай холбоотой үгийг удахгүй нэмнэ.'}</p><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-bottom"><span>← ЗУРГИЙГ СОЛИХЫН ТУЛД SWIPE ХИЙГЭЭРЭЙ →</span><button className="text-link" onClick={() => go(3)}>Хүслээ сонгох <ArrowDown size={15} /></button></div></div>
     </section>
 
     <section className={`screen wish-screen ${currentSection === 3 ? 'active' : ''}`} data-section="3" ref={(el) => sections.current[3] = el}>
@@ -166,7 +171,7 @@ function App() {
       <div className="ending-star">✦</div><p className="overline">2027 · БИДНИЙ ДАРААГИЙН БҮЛЭГ</p><h2>Ирэх онуудад ч<br /><em>хамтдаа.</em></h2><div className="gold-line"><span>♡</span></div><p className="ending-note">Шинэ оны мэнд, хайрт минь.<br />Чамдаа хайртай.</p><button className="gold-button" onClick={() => go(0)}>Дахин эхнээс нь үзэх <span>↻</span></button><div className="ending-footer">ХАЙРТАЙГААС НЬ, ЧАМД ✦</div>
     </section>
 
-    {lightbox && <div className="photo-lightbox" onClick={() => setLightbox(false)}><button aria-label="Хаах"><X size={22} /></button><img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} /><span>{String(current.id).padStart(2, '0')} / 11</span></div>}
+    {lightbox && <div className="photo-lightbox" onClick={() => setLightbox(false)}><button aria-label="Хаах"><X size={22} /></button><img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} /><span>{String(active + 1).padStart(2, '0')} / {memories.length}</span></div>}
     {letterOpen && <div className="modal-backdrop" onClick={() => setLetterOpen(false)}><article className="letter-modal" onClick={(e) => e.stopPropagation()}><button className="close-modal" onClick={() => setLetterOpen(false)} aria-label="Хаах"><X size={19} /></button><span className="modal-star">✦</span><p className="overline">ХАЙРТАД МИНЬ</p><h2>Миний захиа</h2><div className="modal-rule" /><p>Энд чамдаа зориулж бичих үгсээ дараа нь нэмнэ ээ.</p><p className="signature">Үргэлж чинийх ♡</p></article></div>}
     <nav className="page-nav" aria-label="Хуудасны хэсгүүд">{Array.from({ length: 6 }, (_, i) => <button key={i} className={i === currentSection ? 'nav-dot on' : 'nav-dot'} onClick={() => go(i)} aria-label={`${i + 1}-р хэсэг`} />)}</nav>
   </main>;
