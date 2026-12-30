@@ -180,12 +180,13 @@ function App() {
       <div className="memory-heading"><p className="overline">БИДНИЙ ХАМТДАА</p><h2>Хадгалж үлдээмээр <em>мөчүүд.</em></h2><p>Зураг бүр нэг түүх. Энэ бол биднийх.</p></div>
       <div className="memory-stage" onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }} onTouchEnd={(e) => { if (touchX.current === null) return; const delta = e.changedTouches[0].clientX - touchX.current; if (Math.abs(delta) > 45) changePhoto(delta < 0 ? 1 : -1); touchX.current = null; }}>
         <button className="circle-arrow left" onClick={() => changePhoto(-1)} aria-label="Өмнөх зураг"><ArrowLeft size={18} /></button>
-        <div className="photo-frame" key={current.id}>
-          <img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} onClick={() => setLightbox(true)} title="Томоор харах" />
+        <div className="memory-slide" key={current.id}>
+          <div className="photo-frame"><img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} onClick={() => setLightbox(true)} title="Томоор харах" /></div>
+          <div className="caption-panel"><span className="memory-count">ДУРСАМЖ {String(active + 1).padStart(2, '0')} / {memories.length}</span><p className="memory-caption">{current.caption || 'Энэ зурагтай холбоотой үгийг удахгүй нэмнэ.'}</p></div>
         </div>
         <button className="circle-arrow right" onClick={() => changePhoto(1)} aria-label="Дараах зураг"><ArrowRight size={18} /></button>
       </div>
-      <div className="memory-details"><div className="caption-panel"><span className="memory-count">ДУРСАМЖ {String(active + 1).padStart(2, '0')} / {memories.length}</span><p className="memory-caption">{current.caption || 'Энэ зурагтай холбоотой үгийг удахгүй нэмнэ.'}</p></div><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-bottom"><span>← ЗУРГИЙГ СОЛИХЫН ТУЛД SWIPE ХИЙГЭЭРЭЙ →</span><button className="text-link" onClick={() => go(3)}>2027 оны зорилго <ArrowDown size={15} /></button></div></div>
+      <div className="memory-details"><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-bottom"><span>← ЗУРГИЙГ СОЛИХЫН ТУЛД SWIPE ХИЙГЭЭРЭЙ →</span><button className="text-link" onClick={() => go(3)}>2027 оны зорилго <ArrowDown size={15} /></button></div></div>
     </section>
 
     <section className={`screen goals-screen ${currentSection === 3 ? 'active' : ''}`} data-section="3" ref={(el) => sections.current[3] = el}>
