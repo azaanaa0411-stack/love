@@ -96,6 +96,10 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (currentSection === 2) sections.current[2]?.scrollTo({ top: 0 });
+  }, [currentSection]);
+
+  useEffect(() => {
     const onKey = (e) => {
       if (letterOpen && e.key === 'Escape') setLetterOpen(false);
       if (lightbox && e.key === 'Escape') setLightbox(false);
