@@ -26,13 +26,13 @@ const goals = [
   'Хоёулаа сургуулиа төгсөөд гоё ажилд орох.',
 ];
 const coupons = [
-  { icon: '☕', title: 'Өглөөний цай', text: 'Хүссэн өглөөний цайгаа орондоо уух эрх.' },
-  { icon: '🎮', title: 'Тоглох цаг', text: '2 цаг хүссэнээ тоглох эрх.' },
-  { icon: '🎬', title: 'Киноны болзоо', text: 'Хүссэн киногоо хамт үзэх эрх.' },
-  { icon: '🍲', title: 'Дуртай хоол', text: 'Дуртай хоолоо хэзээ ч хамаагүй хийлгүүлэх эрх.' },
-  { icon: '♡', title: 'Массаж', text: 'Массаж хийлгүүлэх эрх.' },
-  { icon: '⛸', title: 'Хамтдаа гулгах', text: 'Хамтдаа хүссэн газраа очиж гулгах эрх.' },
-  { icon: '✧', title: 'Аяга угаахгүй өдөр', text: 'Аяга угаахаас чөлөөлөгдөх 1 эрх.' },
+  { icon: '☕', title: 'Өглөөний цай', text: 'Хүссэн өглөөний цайгаа орондоо уух эрх.', color: '#e43880' },
+  { icon: '🎮', title: 'Тоглох цаг', text: '2 цаг хүссэнээ тоглох эрх.', color: '#8039e9' },
+  { icon: '🎬', title: 'Киноны болзоо', text: 'Хүссэн киногоо хамт үзэх эрх.', color: '#e77a22' },
+  { icon: '🍲', title: 'Дуртай хоол', text: 'Дуртай хоолоо хэзээ ч хамаагүй хийлгүүлэх эрх.', color: '#d52d66' },
+  { icon: '♡', title: 'Массаж', text: 'Массаж хийлгүүлэх эрх.', color: '#259882' },
+  { icon: '⛸', title: 'Хамтдаа гулгах', text: 'Хамтдаа хүссэн газраа очиж гулгах эрх.', color: '#3d71d8' },
+  { icon: '✧', title: 'Аяга угаахгүй өдөр', text: 'Аяга угаахаас чөлөөлөгдөх 1 эрх.', color: '#d09534' },
 ];
 
 function makeMusic() {
@@ -82,6 +82,8 @@ function App() {
     try { const saved = JSON.parse(localStorage.getItem('our-love-coupons-used') || '[]'); return Array.isArray(saved) ? saved.filter(Number.isInteger) : []; }
     catch { return []; }
   });
+  const [openedGoals, setOpenedGoals] = useState([]);
+  const [openCoupon, setOpenCoupon] = useState(null);
   const [countdown, setCountdown] = useState(null);
   const [burst, setBurst] = useState(false);
   const [currentSection, setCurrentSection] = useState(0);
@@ -119,6 +121,7 @@ function App() {
     const onKey = (e) => {
       if (letterOpen && e.key === 'Escape') setLetterOpen(false);
       if (lightbox && e.key === 'Escape') setLightbox(false);
+      if (openCoupon !== null && e.key === 'Escape') setOpenCoupon(null);
       if (currentSection === 2 && e.key === 'ArrowRight') setActive((v) => (v + 1) % memories.length);
       else if (currentSection === 2 && e.key === 'ArrowLeft') setActive((v) => (v + memories.length - 1) % memories.length);
       else if (![2, 4].includes(currentSection) && (e.key === 'ArrowDown' || e.key === 'ArrowRight')) setCurrentSection((v) => Math.min(6, v + 1));
@@ -126,7 +129,7 @@ function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [letterOpen, lightbox, currentSection]);
+  }, [letterOpen, lightbox, openCoupon, currentSection]);
 
   const go = (index) => setCurrentSection(Math.max(0, Math.min(6, index)));
   const changePhoto = (direction) => setActive((v) => (v + direction + memories.length) % memories.length);
@@ -187,16 +190,18 @@ function App() {
 
     <section className={`screen goals-screen ${currentSection === 3 ? 'active' : ''}`} data-section="3" ref={(el) => sections.current[3] = el}>
       <p className="overline">БИДНИЙ ШИНЭ ЖИЛИЙН ТӨЛӨВЛӨГӨӨ</p><h2>2027 оны <em>зорилго.</em></h2><p className="wish-instructions">Хамтдаа мөрөөдөөд, хамтдаа биелүүлнэ.</p>
-      <div className="goals-list">{goals.map((goal, index) => <article className="goal-card" key={goal}><span className="goal-number">0{index + 1}</span><p>{goal}</p><span className="goal-star">✧</span></article>)}</div>
+      <div className="goals-list">{goals.map((goal, index) => <button className={`goal-flip ${openedGoals.includes(index) ? 'goal-open' : ''}`} key={goal} onClick={() => setOpenedGoals((old) => old.includes(index) ? old.filter((item) => item !== index) : [...old, index])}><span className="goal-flip-inner"><span className="goal-face goal-front"><i>✧</i><small>2027 ОНЫ ЗОРИЛГО · 0{index + 1}</small><b>ДАРЖ НЭЭХ</b></span><span className="goal-face goal-back"><small>2027 ОНЫ ЗОРИЛГО · 0{index + 1}</small><b>{goal}</b></span></span></button>)}</div>
       <button className="gold-button goals-next" onClick={() => go(4)}>Эрхийн бичгүүдээ үзэх <span>↗</span></button>
     </section>
 
     <section className={`screen coupon-screen ${currentSection === 4 ? 'active' : ''}`} data-section="4" ref={(el) => sections.current[4] = el}>
       <p className="overline">АЗЖАРГАЛААС ГЭЛГЭЭД</p><h2>Love <em>Coupon</em></h2><p className="coupon-subtitle">Хайртай хүнээс чинь өгч буй жижигхэн эрхүүд ♡</p>
       <div className="coupon-summary"><span><b>{coupons.length - usedCoupons.length}</b><small>ҮЛДСЭН</small></span><i>·</i><span><b>{usedCoupons.length}</b><small>АШИГЛАСАН</small></span></div>
-      <div className="coupon-grid">{coupons.map((coupon, index) => { const used = usedCoupons.includes(index); return <article className={`coupon-card ${used ? 'coupon-used' : ''}`} key={coupon.title}><div className="coupon-icon">{coupon.icon}</div><div className="coupon-copy"><small>LOVE COUPON · 0{index + 1}</small><h3>{coupon.title}</h3><p>{coupon.text}</p></div><button className="coupon-toggle" onClick={() => toggleCoupon(index)}>{used ? 'АШИГЛАСАН · БУЦААХ' : 'АШИГЛАХ'}</button></article>; })}</div>
+      <div className="coupon-grid">{coupons.map((coupon, index) => { const used = usedCoupons.includes(index); return <button className={`coupon-index ${used ? 'coupon-used' : ''}`} style={{ '--ticket-color': coupon.color }} key={coupon.title} onClick={() => setOpenCoupon(index)}><span className="coupon-index-stub"><b>♥</b><small>LOVE<br />COUPON</small></span><span className="coupon-index-copy"><small>ЭРХИЙН БИЧИГ</small><strong>Купон №{String(index + 1).padStart(2, '0')}</strong><em>{used ? 'АШИГЛАСАН' : 'НЭЭЖ ҮЗЭХ ↗'}</em></span></button>; })}</div>
       <button className="text-link coupon-next" onClick={() => go(5)}>Захиа руу <ArrowRight size={15} /></button>
     </section>
+
+    {openCoupon !== null && <div className="coupon-modal-backdrop" onClick={() => setOpenCoupon(null)}><article className="coupon-ticket-wrap" style={{ '--ticket-color': coupons[openCoupon].color }} onClick={(e) => e.stopPropagation()}><button className="coupon-close" onClick={() => setOpenCoupon(null)} aria-label="Хаах"><X size={20} /></button><div className="coupon-ticket"><aside className="coupon-ticket-stub"><span>♥</span><b>LOVE</b><small>COUPON</small><i>№ {String(openCoupon + 1).padStart(2, '0')}</i></aside><div className="coupon-ticket-content"><small className="coupon-goodfor">ЭНЭ ЭРХИЙН БИЧИГ НЬ ДАРААХ ЭРХТЭЙ</small><div className="coupon-bigicon">{coupons[openCoupon].icon}</div><h2>{coupons[openCoupon].title}</h2><p>{coupons[openCoupon].text}</p><div className="coupon-signatures"><span><small>ХЭНД</small><b>ГЭЛГЭЭД</b></span><span><small>ХЭНЭЭС</small><b>АЗЖАРГАЛААС</b></span></div></div></div><div className="coupon-modal-actions"><span className={usedCoupons.includes(openCoupon) ? 'coupon-status used' : 'coupon-status'}>{usedCoupons.includes(openCoupon) ? '✓ АШИГЛАСАН' : 'ЭНЭ КУПОН АШИГЛААГҮЙ'}</span><button onClick={() => toggleCoupon(openCoupon)}>{usedCoupons.includes(openCoupon) ? 'АШИГЛАСАН ТӨЛӨВИЙГ БУЦААХ' : 'АШИГЛАСАН ГЭЖ ТЭМДЭГЛЭХ'}</button></div></article></div>}
 
     <section className={`screen letter-screen ${currentSection === 5 ? 'active' : ''}`} data-section="5" ref={(el) => sections.current[5] = el}>
       <div className="letter-decoration">✧</div><p className="overline">ШИНЭ ОН · ШИНЭ ДУРСАМЖ</p><h2>Хамгийн гоё бэлэг<br />бол <em>чи өөрөө.</em></h2><p className="letter-intro">Хэлж амжаагүй үгсээ чамдаа зориулж үлдээлээ.</p>
