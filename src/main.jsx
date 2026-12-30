@@ -1,0 +1,178 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ArrowDown, ArrowLeft, ArrowRight, Heart, Volume2, VolumeX, X } from 'lucide-react';
+import './style.css';
+
+const memories = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, src: `/${i + 1}.jpg` }));
+const wishes = [
+  { icon: '✧', title: 'Нэг хүсэл', text: 'Илүү олон хамтдаа инээх мөч.' },
+  { icon: '☾', title: 'Нэг мөрөөдөл', text: 'Шинэ газар, шинэ дурсамж.' },
+  { icon: '♡', title: 'Нэг амлалт', text: 'Ямар ч үед бие биедээ түшиг байх.' },
+];
+
+function makeMusic() {
+  let context;
+  let timer;
+  let step = 0;
+  // A quiet, original bell-like loop made with Web Audio. It begins after the visitor presses play.
+  const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23, 261.63, 329.63, 392, 523.25];
+  const playNote = () => {
+    if (!context) return;
+    const now = context.currentTime;
+    const frequency = notes[step % notes.length];
+    const osc = context.createOscillator();
+    const overtone = context.createOscillator();
+    const gain = context.createGain();
+    const soft = context.createGain();
+    osc.type = 'sine'; overtone.type = 'sine';
+    osc.frequency.value = frequency;
+    overtone.frequency.value = frequency * 2;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.055, now + 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+    soft.gain.value = 0.16;
+    osc.connect(gain); overtone.connect(soft); soft.connect(gain); gain.connect(context.destination);
+    osc.start(now); overtone.start(now); osc.stop(now + 1.2); overtone.stop(now + 1.2);
+    step += 1;
+  };
+  return {
+    start() {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return false;
+      context ||= new Audio();
+      context.resume();
+      if (!timer) { playNote(); timer = window.setInterval(playNote, 730); }
+      return true;
+    },
+    stop() { if (timer) window.clearInterval(timer); timer = undefined; context?.suspend(); },
+  };
+}
+
+function App() {
+  const [active, setActive] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [letterOpen, setLetterOpen] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
+  const [revealed, setRevealed] = useState([]);
+  const [countdown, setCountdown] = useState(null);
+  const [burst, setBurst] = useState(false);
+  const [currentSection, setCurrentSection] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const audio = useRef(null);
+  const touchX = useRef(null);
+  const sections = useRef([]);
+  const current = memories[active];
+
+  useEffect(() => {
+    audio.current = makeMusic();
+    const timer = window.setTimeout(() => setLoaded(true), 100);
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setCurrentSection(Number(visible.target.dataset.section));
+    }, { threshold: [0.35, 0.6] });
+    sections.current.forEach((section) => section && observer.observe(section));
+    return () => { clearTimeout(timer); observer.disconnect(); audio.current?.stop(); };
+  }, []);
+
+  useEffect(() => {
+    const update = () => {
+      const delta = new Date('2027-01-01T00:00:00+08:00').getTime() - Date.now();
+      if (delta <= 0) { setCountdown(null); return; }
+      setCountdown({ d: Math.floor(delta / 86400000), h: Math.floor(delta / 3600000) % 24, m: Math.floor(delta / 60000) % 60, s: Math.floor(delta / 1000) % 60 });
+    };
+    update(); const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (letterOpen && e.key === 'Escape') setLetterOpen(false);
+      if (lightbox && e.key === 'Escape') setLightbox(false);
+      if (e.key === 'ArrowRight') setActive((v) => (v + 1) % memories.length);
+      if (e.key === 'ArrowLeft') setActive((v) => (v + memories.length - 1) % memories.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [letterOpen, lightbox]);
+
+  const go = (index) => sections.current[index]?.scrollIntoView({ behavior: 'smooth' });
+  const changePhoto = (direction) => setActive((v) => (v + direction + memories.length) % memories.length);
+  const toggleMusic = () => {
+    if (playing) { audio.current.stop(); setPlaying(false); }
+    else if (audio.current.start()) setPlaying(true);
+  };
+  const revealGift = () => {
+    setBurst(true); window.setTimeout(() => setBurst(false), 1300); go(1);
+  };
+
+  return <main className={loaded ? 'app loaded' : 'app'}>
+    <div className="ambient" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /><span />{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ left: `${(i * 47 + 9) % 100}%`, animationDelay: `${(i % 9) * -.73}s`, animationDuration: `${9 + i % 8}s` }}>✦</i>)}</div>
+    {burst && <div className="confetti" aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ '--x': `${(i * 73) % 100}%`, '--delay': `${(i % 6) * .045}s`, '--rotation': `${(i * 47) % 360}deg` }}>{i % 3 === 0 ? '✦' : '·'}</i>)}</div>}
+    <header className="topbar"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); go(0); }}><span className="brand-star">✦</span> OUR LITTLE STORY</a><button className="sound-toggle" onClick={toggleMusic} aria-label={playing ? 'Хөгжим зогсоох' : 'Хөгжим асаах'}>{playing ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{playing ? 'Дуу асаалттай' : 'Дуу асаах'}</span></button></header>
+
+    <section className="screen cover" id="home" data-section="0" ref={(el) => sections.current[0] = el}>
+      <div className="cover-glow" />
+      <div className="wreath wreath-top"><i>✦</i><b>✧</b><b>✧</b><b>✧</b><b>✧</b><i>✦</i></div>
+      <div className="cover-copy">
+        <p className="overline">Чамд зориулсан жижигхэн бэлэг</p>
+        <div className="year">2027</div>
+        <p className="happy">HAPPY NEW YEAR</p>
+        <div className="gold-line"><span>✦</span></div>
+        <h1>Бидний түүх</h1>
+        <p className="cover-note">Он солигдох мөчид, өнгөрсөн бүх гоё дурсамжаа<br className="desktop-break" /> чамтайгаа хамт дахин нэг эргэн санацгаая.</p>
+        {countdown && <div className="countdown" aria-label="Шинэ он хүртэл"><span><b>{String(countdown.d).padStart(2, '0')}</b><small>ӨДӨР</small></span><i>:</i><span><b>{String(countdown.h).padStart(2, '0')}</b><small>ЦАГ</small></span><i>:</i><span><b>{String(countdown.m).padStart(2, '0')}</b><small>МИНУТ</small></span><i>:</i><span><b>{String(countdown.s).padStart(2, '0')}</b><small>СЕКУНД</small></span></div>}
+        <button className="gold-button" onClick={revealGift}>Бэлгээ нээх <span>↗</span></button>
+      </div>
+      <div className="cover-foot"><span>ЗӨВХӨН ЧАМД</span><span>♡</span><span>НЭГ ДУРСАМЖААС ЭХЭЛНЭ</span></div>
+      <button className="scroll-hint" onClick={() => go(1)} aria-label="Үргэлжлүүлэх"><ArrowDown size={15} /></button>
+    </section>
+
+    <section className="screen chapter" data-section="1" ref={(el) => sections.current[1] = el}>
+      <div className="chapter-inner">
+        <p className="overline">НЭГ ЖИЛИЙН ТӨГСГӨЛ · ШИНЭ ЭХЛЭЛ</p>
+        <div className="chapter-number">01 <span>—</span> ∞</div>
+        <h2>Чамтай өнгөрүүлсэн<br /><em>мөч бүхэн</em> онцгой.</h2>
+        <p className="chapter-description">Зарим өдөр энгийнхэн өнгөрдөг ч, чамтай хамт байсан болохоор л дурсамж болон үлджээ. Энэ бол бид хоёрын жижигхэн ертөнц.</p>
+        <button className="text-link" onClick={() => go(2)}>Бидний зургуудыг үзэх <ArrowRight size={16} /></button>
+      </div>
+      <div className="chapter-stamp"><span>OUR</span><b>✧</b><span>STORY</span></div>
+      <span className="side-label">A LITTLE GIFT FOR YOU</span>
+    </section>
+
+    <section className="screen memories-screen" data-section="2" ref={(el) => sections.current[2] = el}>
+      <div className="memory-heading"><p className="overline">БИДНИЙ ХАМТДАА</p><h2>Хадгалж үлдээмээр <em>мөчүүд.</em></h2><p>Зураг бүр нэг түүх. Энэ бол биднийх.</p></div>
+      <div className="memory-stage" onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }} onTouchEnd={(e) => { if (touchX.current === null) return; const delta = e.changedTouches[0].clientX - touchX.current; if (Math.abs(delta) > 45) changePhoto(delta < 0 ? 1 : -1); touchX.current = null; }}>
+        <button className="circle-arrow left" onClick={() => changePhoto(-1)} aria-label="Өмнөх зураг"><ArrowLeft size={18} /></button>
+      <div className="photo-frame" key={current.id}>
+          <img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} onClick={() => setLightbox(true)} title="Томоор харах" />
+          <span className="photo-index">{String(current.id).padStart(2, '0')} <i>/</i> 11</span>
+        </div>
+        <div className="memory-side"><span className="memory-kicker">ДУРСАМЖ</span><div className="memory-big-number">{String(current.id).padStart(2, '0')}</div><div className="memory-divider" /><p className="memory-caption">Энд энэ зурагтай<br />холбоотой үг нэмнэ.</p><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-controls"><button onClick={() => changePhoto(-1)} aria-label="Өмнөх">←</button><span>СОЛИХ</span><button onClick={() => changePhoto(1)} aria-label="Дараах">→</button></div></div>
+        <button className="circle-arrow right" onClick={() => changePhoto(1)} aria-label="Дараах зураг"><ArrowRight size={18} /></button>
+      </div>
+      <div className="memory-bottom"><span>←  СВАЙП ХИЙХ ЭСВЭЛ ТОВЧ ДАРАХ  →</span><button className="text-link" onClick={() => go(3)}>Хүслээ сонгох <ArrowDown size={15} /></button></div>
+    </section>
+
+    <section className="screen wish-screen" data-section="3" ref={(el) => sections.current[3] = el}>
+      <p className="overline">ШИНЭ ОНД ЧАМДАА ХҮСЭХ НЬ</p><h2>Нэгийг нь <em>сонгоорой.</em></h2><p className="wish-instructions">Карт дээр дараад доторх хүслийг нь хараарай.</p>
+      <div className="wish-grid">{wishes.map((wish, index) => <button key={wish.title} className={`wish-card ${revealed.includes(index) ? 'flipped' : ''}`} onClick={() => setRevealed((old) => old.includes(index) ? old : [...old, index])} aria-label={`${wish.title} нээх`}><span className="wish-card-inner"><span className="wish-front"><i>{wish.icon}</i><small>{wish.title}</small><b>ДАРЖ НЭЭХ</b></span><span className="wish-back"><i>{wish.icon}</i><small>2027 ОНЫ ХҮСЭЛ</small><b>{wish.text}</b></span></span></button>)}</div>
+      <div className="wish-progress">{revealed.length === 3 ? 'БҮХ ХҮСЭЛ НЭЭГДЛЭЭ ✨' : `${revealed.length} / 3 НЭЭГДСЭН`}</div><button className="text-link" onClick={() => go(4)}>Захиа руу <ArrowRight size={15} /></button>
+    </section>
+
+    <section className="screen letter-screen" data-section="4" ref={(el) => sections.current[4] = el}>
+      <div className="letter-decoration">✧</div><p className="overline">ШИНЭ ОН · ШИНЭ ДУРСАМЖ</p><h2>Хамгийн гоё бэлэг<br />бол <em>чи өөрөө.</em></h2><p className="letter-intro">Хэлж амжаагүй үгсээ чамдаа зориулж үлдээлээ.</p>
+      <button className="letter-card" onClick={() => setLetterOpen(true)}><span className="envelope-icon">✉</span><span className="letter-card-text"><small>НУУЦХАН ЗУРВАС</small><b>Миний захиаг нээх</b><i>✦</i></span><ArrowRight size={18} /></button>
+      <p className="letter-footnote">ЗӨВХӨН ЧИ УНШИХАД</p>
+    </section>
+
+    <section className="screen ending" data-section="5" ref={(el) => sections.current[5] = el}>
+      <div className="ending-star">✦</div><p className="overline">2027 · БИДНИЙ ДАРААГИЙН БҮЛЭГ</p><h2>Ирэх онуудад ч<br /><em>хамтдаа.</em></h2><div className="gold-line"><span>♡</span></div><p className="ending-note">Шинэ оны мэнд, хайрт минь.<br />Чамдаа хайртай.</p><button className="gold-button" onClick={() => go(0)}>Дахин эхнээс нь үзэх <span>↻</span></button><div className="ending-footer">ХАЙРТАЙГААС НЬ, ЧАМД ✦</div>
+    </section>
+
+    {lightbox && <div className="photo-lightbox" onClick={() => setLightbox(false)}><button aria-label="Хаах"><X size={22} /></button><img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} /><span>{String(current.id).padStart(2, '0')} / 11</span></div>}
+    {letterOpen && <div className="modal-backdrop" onClick={() => setLetterOpen(false)}><article className="letter-modal" onClick={(e) => e.stopPropagation()}><button className="close-modal" onClick={() => setLetterOpen(false)} aria-label="Хаах"><X size={19} /></button><span className="modal-star">✦</span><p className="overline">ХАЙРТАД МИНЬ</p><h2>Миний захиа</h2><div className="modal-rule" /><p>Энд чамдаа зориулж бичих үгсээ дараа нь нэмнэ ээ.</p><p className="signature">Үргэлж чинийх ♡</p></article></div>}
+    <nav className="page-nav" aria-label="Хуудасны хэсгүүд">{Array.from({ length: 6 }, (_, i) => <button key={i} className={i === currentSection ? 'nav-dot on' : 'nav-dot'} onClick={() => go(i)} aria-label={`${i + 1}-р хэсэг`} />)}</nav>
+  </main>;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
