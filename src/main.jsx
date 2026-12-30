@@ -150,7 +150,7 @@ function App() {
         </div>
         <button className="circle-arrow right" onClick={() => changePhoto(1)} aria-label="Дараах зураг"><ArrowRight size={18} /></button>
       </div>
-      <div className="memory-details"><span className="memory-count">ДУРСАМЖ {String(active + 1).padStart(2, '0')} / {memories.length}</span><p className="memory-caption">{current.caption || 'Энэ зурагтай холбоотой үгийг удахгүй нэмнэ.'}</p><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-bottom"><span>← ЗУРГИЙГ СОЛИХЫН ТУЛД SWIPE ХИЙГЭЭРЭЙ →</span><button className="text-link" onClick={() => go(3)}>Хүслээ сонгох <ArrowDown size={15} /></button></div></div>
+      <div className="memory-details"><div className="caption-panel"><span className="memory-count">ДУРСАМЖ {String(active + 1).padStart(2, '0')} / {memories.length}</span><p className="memory-caption">{current.caption || 'Энэ зурагтай холбоотой үгийг удахгүй нэмнэ.'}</p></div><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-bottom"><span>← ЗУРГИЙГ СОЛИХЫН ТУЛД SWIPE ХИЙГЭЭРЭЙ →</span><button className="text-link" onClick={() => go(3)}>Хүслээ сонгох <ArrowDown size={15} /></button></div></div>
     </section>
 
     <section className={`screen wish-screen ${currentSection === 3 ? 'active' : ''}`} data-section="3" ref={(el) => sections.current[3] = el}>
