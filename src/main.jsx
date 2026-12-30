@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDown, ArrowLeft, ArrowRight, Heart, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, Volume2, VolumeX, X } from 'lucide-react';
 import './style.css';
 
 const memories = [
@@ -35,44 +35,6 @@ const coupons = [
   { icon: '✧', title: 'Аяга угаахгүй өдөр', text: 'Аяга угаахаас чөлөөлөгдөх 1 эрх.', color: '#d09534' },
 ];
 
-function makeMusic() {
-  let context;
-  let timer;
-  let step = 0;
-  // A quiet, original bell-like loop made with Web Audio. It begins after the visitor presses play.
-  const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23, 261.63, 329.63, 392, 523.25];
-  const playNote = () => {
-    if (!context) return;
-    const now = context.currentTime;
-    const frequency = notes[step % notes.length];
-    const osc = context.createOscillator();
-    const overtone = context.createOscillator();
-    const gain = context.createGain();
-    const soft = context.createGain();
-    osc.type = 'sine'; overtone.type = 'sine';
-    osc.frequency.value = frequency;
-    overtone.frequency.value = frequency * 2;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.055, now + 0.035);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
-    soft.gain.value = 0.16;
-    osc.connect(gain); overtone.connect(soft); soft.connect(gain); gain.connect(context.destination);
-    osc.start(now); overtone.start(now); osc.stop(now + 1.2); overtone.stop(now + 1.2);
-    step += 1;
-  };
-  return {
-    start() {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) return false;
-      context ||= new Audio();
-      context.resume();
-      if (!timer) { playNote(); timer = window.setInterval(playNote, 730); }
-      return true;
-    },
-    stop() { if (timer) window.clearInterval(timer); timer = undefined; context?.suspend(); },
-  };
-}
-
 function App() {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -88,15 +50,14 @@ function App() {
   const [burst, setBurst] = useState(false);
   const [currentSection, setCurrentSection] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const audio = useRef(null);
+  const audioRef = useRef(null);
   const touchX = useRef(null);
   const sections = useRef([]);
   const current = memories[active];
 
   useEffect(() => {
-    audio.current = makeMusic();
     const timer = window.setTimeout(() => setLoaded(true), 100);
-    return () => { clearTimeout(timer); audio.current?.stop(); };
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -133,19 +94,26 @@ function App() {
 
   const go = (index) => setCurrentSection(Math.max(0, Math.min(6, index)));
   const changePhoto = (direction) => setActive((v) => (v + direction + memories.length) % memories.length);
-  const toggleMusic = () => {
-    if (playing) { audio.current.stop(); setPlaying(false); }
-    else if (audio.current.start()) setPlaying(true);
+  const startMusic = async () => {
+    try { await audioRef.current?.play(); setPlaying(true); }
+    catch { setPlaying(false); }
+  };
+  const toggleMusic = async () => {
+    const player = audioRef.current;
+    if (!player) return;
+    if (playing) { player.pause(); setPlaying(false); }
+    else await startMusic();
   };
   const revealGift = () => {
-    setBurst(true); window.setTimeout(() => setBurst(false), 1300); go(1);
+    setBurst(true); window.setTimeout(() => setBurst(false), 1300); if (!playing) startMusic(); go(1);
   };
   const toggleCoupon = (id) => setUsedCoupons((old) => old.includes(id) ? old.filter((item) => item !== id) : [...old, id]);
 
   return <main className={loaded ? 'app loaded' : 'app'}>
+    <audio ref={audioRef} src="/dandelions.mp3" preload="none" loop />
     <div className="ambient" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /><span />{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ left: `${(i * 47 + 9) % 100}%`, animationDelay: `${(i % 9) * -.73}s`, animationDuration: `${9 + i % 8}s` }}>✦</i>)}</div>
     {burst && <div className="confetti" aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ '--x': `${(i * 73) % 100}%`, '--delay': `${(i % 6) * .045}s`, '--rotation': `${(i * 47) % 360}deg` }}>{i % 3 === 0 ? '✦' : '·'}</i>)}</div>}
-    <header className="topbar"><div className="header-left"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); go(0); }}><span className="brand-star">✦</span> OUR LITTLE STORY</a>{currentSection > 0 && <button className="back-button" onClick={() => go(currentSection - 1)}><ArrowLeft size={14} /><span>Өмнөх хуудас</span></button>}</div><button className="sound-toggle" onClick={toggleMusic} aria-label={playing ? 'Хөгжим зогсоох' : 'Хөгжим асаах'}>{playing ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{playing ? 'Дуу асаалттай' : 'Дуу асаах'}</span></button></header>
+    <header className="topbar"><div className="header-left"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); go(0); }}><span className="brand-star">✦</span> OUR LITTLE STORY</a>{currentSection > 0 && <button className="back-button" onClick={() => go(currentSection - 1)}><ArrowLeft size={14} /><span>Өмнөх хуудас</span></button>}</div><button className="sound-toggle" onClick={toggleMusic} aria-label={playing ? 'Дуу зогсоох' : 'Dandelions дууг асаах'}>{playing ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>{playing ? 'Дуу зогсоох' : 'Dandelions'}</span></button></header>
 
     <section className={`screen cover ${currentSection === 0 ? 'active' : ''}`} id="home" data-section="0" ref={(el) => sections.current[0] = el}>
       <div className="cover-glow" />
