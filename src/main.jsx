@@ -7,8 +7,7 @@ const memories = [
   { id: 2, src: '/2.jpg', caption: 'Чи минь намайг хаана ч байсан гүнж шиг байлгадаг.' },
   { id: 3, src: '/3.jpg', caption: 'Бид хоёрын бас нэг хөөрхөн дурсамж.' },
   { id: 4, src: '/4.jpg', caption: 'Чиний мөрөн дээр би бүх санаа зовнилоо мартдаг.' },
-  { id: 5, src: '/5.jpg', caption: 'Миний хүссэн бүхнийг өөрийнхөө чадах чинээгээр биелүүлж, үргэлж баярлуулахыг хичээдэгт чинь маш их хайртай.' },
-  ...[7, 8, 9, 10, 11].map((id) => ({ id, src: `/${id}.jpg`, caption: '' })),
+  ...[7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((id) => ({ id, src: `/${id}.jpg`, caption: '' })),
 ];
 const wishes = [
   { icon: '✧', title: 'Нэг хүсэл', text: 'Илүү олон хамтдаа инээх мөч.' },
@@ -148,7 +147,6 @@ function App() {
         <button className="circle-arrow left" onClick={() => changePhoto(-1)} aria-label="Өмнөх зураг"><ArrowLeft size={18} /></button>
         <div className="photo-frame" key={current.id}>
           <img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} onClick={() => setLightbox(true)} title="Томоор харах" />
-          <span className="photo-index">{String(active + 1).padStart(2, '0')} <i>/</i> {memories.length}</span>
         </div>
         <button className="circle-arrow right" onClick={() => changePhoto(1)} aria-label="Дараах зураг"><ArrowRight size={18} /></button>
       </div>
