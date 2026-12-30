@@ -20,10 +20,19 @@ const memories = [
   { id: 18, src: '/18.jpg', caption: 'Бидний бас нэгэн хөгжилтэй өдөр.' },
   { id: 19, src: '/19.jpg', caption: 'Хэзээ ч битгий надаас холдоорой. Үүрд мөрийг чинь дэрлээд хамт байя, хайраа.' },
 ];
-const wishes = [
-  { icon: '✧', title: 'Нэг хүсэл', text: 'Илүү олон хамтдаа инээх мөч.' },
-  { icon: '☾', title: 'Нэг мөрөөдөл', text: 'Шинэ газар, шинэ дурсамж.' },
-  { icon: '♡', title: 'Нэг амлалт', text: 'Ямар ч үед бие биедээ түшиг байх.' },
+const goals = [
+  'Хамтдаа очиж үзээгүй газруудаараа аялах.',
+  'Хэцүү өдрүүдэд ч бие биенээ орхихгүй байх.',
+  'Хоёулаа сургуулиа төгсөөд гоё ажилд орох.',
+];
+const coupons = [
+  { icon: '☕', title: 'Өглөөний цай', text: 'Хүссэн өглөөний цайгаа орондоо уух эрх.' },
+  { icon: '🎮', title: 'Тоглох цаг', text: '2 цаг хүссэнээ тоглох эрх.' },
+  { icon: '🎬', title: 'Киноны болзоо', text: 'Хүссэн киногоо хамт үзэх эрх.' },
+  { icon: '🍲', title: 'Дуртай хоол', text: 'Дуртай хоолоо хэзээ ч хамаагүй хийлгүүлэх эрх.' },
+  { icon: '♡', title: 'Массаж', text: 'Массаж хийлгүүлэх эрх.' },
+  { icon: '⛸', title: 'Хамтдаа гулгах', text: 'Хамтдаа хүссэн газраа очиж гулгах эрх.' },
+  { icon: '✧', title: 'Аяга угаахгүй өдөр', text: 'Аяга угаахаас чөлөөлөгдөх 1 эрх.' },
 ];
 
 function makeMusic() {
@@ -69,7 +78,10 @@ function App() {
   const [playing, setPlaying] = useState(false);
   const [letterOpen, setLetterOpen] = useState(false);
   const [lightbox, setLightbox] = useState(false);
-  const [revealed, setRevealed] = useState([]);
+  const [usedCoupons, setUsedCoupons] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem('our-love-coupons-used') || '[]'); return Array.isArray(saved) ? saved.filter(Number.isInteger) : []; }
+    catch { return []; }
+  });
   const [countdown, setCountdown] = useState(null);
   const [burst, setBurst] = useState(false);
   const [currentSection, setCurrentSection] = useState(0);
@@ -96,8 +108,12 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (currentSection === 2) sections.current[2]?.scrollTo({ top: 0 });
+    if (currentSection === 2 || currentSection === 4) sections.current[currentSection]?.scrollTo({ top: 0 });
   }, [currentSection]);
+
+  useEffect(() => {
+    localStorage.setItem('our-love-coupons-used', JSON.stringify(usedCoupons));
+  }, [usedCoupons]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -105,14 +121,14 @@ function App() {
       if (lightbox && e.key === 'Escape') setLightbox(false);
       if (currentSection === 2 && e.key === 'ArrowRight') setActive((v) => (v + 1) % memories.length);
       else if (currentSection === 2 && e.key === 'ArrowLeft') setActive((v) => (v + memories.length - 1) % memories.length);
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') setCurrentSection((v) => Math.min(5, v + 1));
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') setCurrentSection((v) => Math.max(0, v - 1));
+      else if (![2, 4].includes(currentSection) && (e.key === 'ArrowDown' || e.key === 'ArrowRight')) setCurrentSection((v) => Math.min(6, v + 1));
+      else if (![2, 4].includes(currentSection) && (e.key === 'ArrowUp' || e.key === 'ArrowLeft')) setCurrentSection((v) => Math.max(0, v - 1));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [letterOpen, lightbox, currentSection]);
 
-  const go = (index) => setCurrentSection(Math.max(0, Math.min(5, index)));
+  const go = (index) => setCurrentSection(Math.max(0, Math.min(6, index)));
   const changePhoto = (direction) => setActive((v) => (v + direction + memories.length) % memories.length);
   const toggleMusic = () => {
     if (playing) { audio.current.stop(); setPlaying(false); }
@@ -121,6 +137,7 @@ function App() {
   const revealGift = () => {
     setBurst(true); window.setTimeout(() => setBurst(false), 1300); go(1);
   };
+  const toggleCoupon = (id) => setUsedCoupons((old) => old.includes(id) ? old.filter((item) => item !== id) : [...old, id]);
 
   return <main className={loaded ? 'app loaded' : 'app'}>
     <div className="ambient" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /><span />{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ left: `${(i * 47 + 9) % 100}%`, animationDelay: `${(i % 9) * -.73}s`, animationDuration: `${9 + i % 8}s` }}>✦</i>)}</div>
@@ -165,28 +182,35 @@ function App() {
         </div>
         <button className="circle-arrow right" onClick={() => changePhoto(1)} aria-label="Дараах зураг"><ArrowRight size={18} /></button>
       </div>
-      <div className="memory-details"><div className="caption-panel"><span className="memory-count">ДУРСАМЖ {String(active + 1).padStart(2, '0')} / {memories.length}</span><p className="memory-caption">{current.caption || 'Энэ зурагтай холбоотой үгийг удахгүй нэмнэ.'}</p></div><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-bottom"><span>← ЗУРГИЙГ СОЛИХЫН ТУЛД SWIPE ХИЙГЭЭРЭЙ →</span><button className="text-link" onClick={() => go(3)}>Хүслээ сонгох <ArrowDown size={15} /></button></div></div>
+      <div className="memory-details"><div className="caption-panel"><span className="memory-count">ДУРСАМЖ {String(active + 1).padStart(2, '0')} / {memories.length}</span><p className="memory-caption">{current.caption || 'Энэ зурагтай холбоотой үгийг удахгүй нэмнэ.'}</p></div><div className="dots" aria-label="Зураг сонгох">{memories.map((m, i) => <button key={m.id} className={active === i ? 'dot selected' : 'dot'} onClick={() => setActive(i)} aria-label={`${i + 1}-р зураг`} />)}</div><div className="memory-bottom"><span>← ЗУРГИЙГ СОЛИХЫН ТУЛД SWIPE ХИЙГЭЭРЭЙ →</span><button className="text-link" onClick={() => go(3)}>2027 оны зорилго <ArrowDown size={15} /></button></div></div>
     </section>
 
-    <section className={`screen wish-screen ${currentSection === 3 ? 'active' : ''}`} data-section="3" ref={(el) => sections.current[3] = el}>
-      <p className="overline">ШИНЭ ОНД ЧАМДАА ХҮСЭХ НЬ</p><h2>Нэгийг нь <em>сонгоорой.</em></h2><p className="wish-instructions">Карт дээр дараад доторх хүслийг нь хараарай.</p>
-      <div className="wish-grid">{wishes.map((wish, index) => <button key={wish.title} className={`wish-card ${revealed.includes(index) ? 'flipped' : ''}`} onClick={() => setRevealed((old) => old.includes(index) ? old : [...old, index])} aria-label={`${wish.title} нээх`}><span className="wish-card-inner"><span className="wish-front"><i>{wish.icon}</i><small>{wish.title}</small><b>ДАРЖ НЭЭХ</b></span><span className="wish-back"><i>{wish.icon}</i><small>2027 ОНЫ ХҮСЭЛ</small><b>{wish.text}</b></span></span></button>)}</div>
-      <div className="wish-progress">{revealed.length === 3 ? 'БҮХ ХҮСЭЛ НЭЭГДЛЭЭ ✨' : `${revealed.length} / 3 НЭЭГДСЭН`}</div><button className="text-link" onClick={() => go(4)}>Захиа руу <ArrowRight size={15} /></button>
+    <section className={`screen goals-screen ${currentSection === 3 ? 'active' : ''}`} data-section="3" ref={(el) => sections.current[3] = el}>
+      <p className="overline">БИДНИЙ ШИНЭ ЖИЛИЙН ТӨЛӨВЛӨГӨӨ</p><h2>2027 оны <em>зорилго.</em></h2><p className="wish-instructions">Хамтдаа мөрөөдөөд, хамтдаа биелүүлнэ.</p>
+      <div className="goals-list">{goals.map((goal, index) => <article className="goal-card" key={goal}><span className="goal-number">0{index + 1}</span><p>{goal}</p><span className="goal-star">✧</span></article>)}</div>
+      <button className="gold-button goals-next" onClick={() => go(4)}>Эрхийн бичгүүдээ үзэх <span>↗</span></button>
     </section>
 
-    <section className={`screen letter-screen ${currentSection === 4 ? 'active' : ''}`} data-section="4" ref={(el) => sections.current[4] = el}>
+    <section className={`screen coupon-screen ${currentSection === 4 ? 'active' : ''}`} data-section="4" ref={(el) => sections.current[4] = el}>
+      <p className="overline">АЗЖАРГАЛААС ГЭЛГЭЭД</p><h2>Love <em>Coupon</em></h2><p className="coupon-subtitle">Хайртай хүнээс чинь өгч буй жижигхэн эрхүүд ♡</p>
+      <div className="coupon-summary"><span><b>{coupons.length - usedCoupons.length}</b><small>ҮЛДСЭН</small></span><i>·</i><span><b>{usedCoupons.length}</b><small>АШИГЛАСАН</small></span></div>
+      <div className="coupon-grid">{coupons.map((coupon, index) => { const used = usedCoupons.includes(index); return <article className={`coupon-card ${used ? 'coupon-used' : ''}`} key={coupon.title}><div className="coupon-icon">{coupon.icon}</div><div className="coupon-copy"><small>LOVE COUPON · 0{index + 1}</small><h3>{coupon.title}</h3><p>{coupon.text}</p></div><button className="coupon-toggle" onClick={() => toggleCoupon(index)}>{used ? 'АШИГЛАСАН · БУЦААХ' : 'АШИГЛАХ'}</button></article>; })}</div>
+      <button className="text-link coupon-next" onClick={() => go(5)}>Захиа руу <ArrowRight size={15} /></button>
+    </section>
+
+    <section className={`screen letter-screen ${currentSection === 5 ? 'active' : ''}`} data-section="5" ref={(el) => sections.current[5] = el}>
       <div className="letter-decoration">✧</div><p className="overline">ШИНЭ ОН · ШИНЭ ДУРСАМЖ</p><h2>Хамгийн гоё бэлэг<br />бол <em>чи өөрөө.</em></h2><p className="letter-intro">Хэлж амжаагүй үгсээ чамдаа зориулж үлдээлээ.</p>
       <button className="letter-card" onClick={() => setLetterOpen(true)}><span className="envelope-icon">✉</span><span className="letter-card-text"><small>НУУЦХАН ЗУРВАС</small><b>Миний захиаг нээх</b><i>✦</i></span><ArrowRight size={18} /></button>
-      <p className="letter-footnote">ЗӨВХӨН ЧИ УНШИХАД</p><button className="text-link letter-next" onClick={() => go(5)}>Төгсгөл рүү <ArrowRight size={15} /></button>
+      <p className="letter-footnote">ЗӨВХӨН ЧИ УНШИХАД</p><button className="text-link letter-next" onClick={() => go(6)}>Төгсгөл рүү <ArrowRight size={15} /></button>
     </section>
 
-    <section className={`screen ending ${currentSection === 5 ? 'active' : ''}`} data-section="5" ref={(el) => sections.current[5] = el}>
+    <section className={`screen ending ${currentSection === 6 ? 'active' : ''}`} data-section="6" ref={(el) => sections.current[6] = el}>
       <div className="ending-star">✦</div><p className="overline">2027 · БИДНИЙ ДАРААГИЙН БҮЛЭГ</p><h2>Ирэх онуудад ч<br /><em>хамтдаа.</em></h2><div className="gold-line"><span>♡</span></div><p className="ending-note">Шинэ оны мэнд, хайрт минь.<br />Чамдаа хайртай.</p><button className="gold-button" onClick={() => go(0)}>Дахин эхнээс нь үзэх <span>↻</span></button><div className="ending-footer">ХАЙРТАЙГААС НЬ, ЧАМД ✦</div>
     </section>
 
     {lightbox && <div className="photo-lightbox" onClick={() => setLightbox(false)}><button aria-label="Хаах"><X size={22} /></button><img src={current.src} alt={`Бидний ${current.id} дугаартай зураг`} /><span>{String(active + 1).padStart(2, '0')} / {memories.length}</span></div>}
     {letterOpen && <div className="modal-backdrop" onClick={() => setLetterOpen(false)}><article className="letter-modal" onClick={(e) => e.stopPropagation()}><button className="close-modal" onClick={() => setLetterOpen(false)} aria-label="Хаах"><X size={19} /></button><span className="modal-star">✦</span><p className="overline">ХАЙРТАД МИНЬ</p><h2>Миний захиа</h2><div className="modal-rule" /><p>Энд чамдаа зориулж бичих үгсээ дараа нь нэмнэ ээ.</p><p className="signature">Үргэлж чинийх ♡</p></article></div>}
-    <nav className="page-nav" aria-label="Хуудасны хэсгүүд">{Array.from({ length: 6 }, (_, i) => <button key={i} className={i === currentSection ? 'nav-dot on' : 'nav-dot'} onClick={() => go(i)} aria-label={`${i + 1}-р хэсэг`} />)}</nav>
+    <nav className="page-nav" aria-label="Хуудасны хэсгүүд">{Array.from({ length: 7 }, (_, i) => <button key={i} className={i === currentSection ? 'nav-dot on' : 'nav-dot'} onClick={() => go(i)} aria-label={`${i + 1}-р хэсэг`} />)}</nav>
   </main>;
 }
 
